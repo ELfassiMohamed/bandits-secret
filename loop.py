@@ -1,2 +1,7 @@
+import time
+
+count = 0
 while True:
-    pass
+    count += 1
+    print(f"Running... {count}", flush=True)
+    time.sleep(1)
