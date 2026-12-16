@@ -1,4 +1,4 @@
-name: Automatic Pull Request & AI Review
+name: Automatic Pull Request
 
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
   issues: write
 
 jobs:
-  auto-pr-and-review:
+  auto-pr:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -46,22 +46,3 @@ jobs:
           echo "default_branch=$DEFAULT_BRANCH" >> "$GITHUB_OUTPUT"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install dependencies
-        run: pip install requests
-
-      - name: Run AI Review
-        env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY || secrets.OPEN_ROUTER_KEY }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ steps.pr_step.outputs.pr_number }}
-          REPO: ${{ github.repository }}
-          BASE_SHA: origin/${{ steps.pr_step.outputs.default_branch }}
-          HEAD_SHA: ${{ github.sha }}
-          AI_MODEL: "nvidia/nemotron-3.5-super-vl:free"
-        run: python .github/scripts/ai_review.py
