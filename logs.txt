@@ -1,6 +1,0 @@
-Enumerating objects: 7, done.
-Counting objects: 100% (7/7), done.
-Delta compression using up to 4 threads
-Compressing objects: 100% (6/6), done.
-Writing objects: 100% (6/6), 110.52 MiB | 925.00 KiB/s, done.
-Total 6 (delta 1), reused 0 (delta 0), pack-reused 0
