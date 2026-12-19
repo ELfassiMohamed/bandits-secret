@@ -7,9 +7,8 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
-  issues: write
 
 jobs:
   auto-pr:
@@ -20,29 +19,31 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Create or Find Pull Request
-        id: pr_step
-        run: |
-          DEFAULT_BRANCH="${{ github.event.repository.default_branch }}"
-          echo "Default branch: $DEFAULT_BRANCH"
-
-          # Attempt to create the PR if it does not already exist
-          gh pr create \
-            --base "$DEFAULT_BRANCH" \
-            --head "${GITHUB_REF_NAME}" \
-            --title "Auto PR: ${GITHUB_REF_NAME}" \
-            --body "Automated pull request generated from branch \`${GITHUB_REF_NAME}\`." || true
-
-          # Retrieve the PR number
-          PR_NUM=$(gh pr view "${GITHUB_REF_NAME}" --json number --jq .number || true)
-          echo "PR Number resolved: $PR_NUM"
-
-          if [ -z "$PR_NUM" ] || [ "$PR_NUM" = "null" ]; then
-            echo "::error::Could not find or create a Pull Request for branch ${GITHUB_REF_NAME}."
-            exit 1
-          fi
-
-          echo "pr_number=$PR_NUM" >> "$GITHUB_OUTPUT"
-          echo "default_branch=$DEFAULT_BRANCH" >> "$GITHUB_OUTPUT"
+      - name: Create Pull Request
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          HEAD_BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$HEAD_BRANCH" = "$DEFAULT_BRANCH" ]; then
+            echo "Skipping: pushed branch is the default branch."
+            exit 0
+          fi
+
+          EXISTING_PR=$(gh pr list --head "$HEAD_BRANCH" --base "$DEFAULT_BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$EXISTING_PR" ]; then
+            echo "Open PR already exists: #$EXISTING_PR"
+            exit 0
+          fi
+
+          COMMITS_AHEAD=$(git rev-list --count "origin/${DEFAULT_BRANCH}..HEAD")
+          if [ "$COMMITS_AHEAD" -eq 0 ]; then
+            echo "No new commits ahead of $DEFAULT_BRANCH. Skipping PR creation."
+            exit 0
+          fi
+
+          gh pr create \
+            --base "$DEFAULT_BRANCH" \
+            --head "$HEAD_BRANCH" \
+            --title "Auto PR: ${HEAD_BRANCH}" \
+            --body "Automated pull request generated from branch \`${HEAD_BRANCH}\`."
